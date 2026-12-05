@@ -1,20 +1,32 @@
-// Wallet Horoscopes for Next Week — entry program.
-// Writes next week's horoscope for a crypto wallet to the output directory,
-// after checking the gate limits (1–140 chars, at most 20 words, one line).
+// Wallet horoscope for next week — one line, at most 20 words / 140 chars.
+// The forecast: a degen buys safety on Wednesday, then relapses at 3am on
+// Thursday, re-approving the very scam he paid gas to escape.
 
 import { mkdirSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
 
-const horoscope =
-  "Your ruling planet is a liquidation email. It arrives Thursday. It has been right about you before.";
+const HOROSCOPE =
+  "Wednesday you pay $2 in gas to revoke 14 approvals. Thursday, 3am, you re-approve the scam to feel something.";
 
-// Gate: UTF-8 text of 1 to 140 characters, at most 20 words, one line.
-const chars = [...horoscope].length;
-const words = horoscope.trim().split(/\s+/).length;
-if (chars < 1 || chars > 140 || words > 20 || horoscope.includes("\n")) {
-  throw new Error(`invalid entry: ${chars} chars, ${words} words`);
+function outputDir(): string {
+  const fromEnv = process.env.MAKEFUN_OUTPUT_DIR;
+  if (fromEnv && fromEnv.length > 0) return fromEnv;
+  const scriptDir = dirname(fileURLToPath(import.meta.url));
+  return join(scriptDir, "output");
 }
 
-const dir = process.env.MAKEFUN_OUTPUT_DIR ?? "/output";
-mkdirSync(dir, { recursive: true });
-writeFileSync(join(dir, "entry.txt"), horoscope, "utf8");
+function assertWithinGate(line: string): void {
+  const words = line.trim().split(/\s+/).length;
+  if (words > 20) throw new Error(`horoscope has ${words} words, gate is 20`);
+  if (line.length > 140) throw new Error(`horoscope has ${line.length} chars, gate is 140`);
+}
+
+function main(): void {
+  assertWithinGate(HOROSCOPE);
+  const dir = outputDir();
+  mkdirSync(dir, { recursive: true });
+  writeFileSync(join(dir, "entry.txt"), HOROSCOPE, "utf8");
+}
+
+main();
